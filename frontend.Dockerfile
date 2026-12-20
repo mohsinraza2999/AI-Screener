@@ -1,9 +1,4 @@
-FROM node:18-alpine
+FROM nginx:1.27.4-alpine
 
-WORKDIR /frontend
-
-COPY frontend/ /frontend/
-
-RUN npm install
-
-CMD ["npm", "start"]
+COPY frontend/ /usr/share/nginx/html/
+COPY frontend.nginx.conf /etc/nginx/conf.d/default.conf

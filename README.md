@@ -95,10 +95,11 @@ pip install -r requirements.txt
 - Submit a job description via the API or frontend.
 - Receive a ranked list of the top 10 candidates.
 
-4. **Run with Docker (optional)**
-   ```Bash
-   docker-compose up --build
+4. **Run the full app with Docker Compose**
+   ```bash
+   docker compose up --build
    ```
+   Open the frontend at `http://localhost:8080`. The backend API is also available at `http://localhost:8000`.
 3# 🛠 Tech Stack
 - Backend: FastAPI, Uvicorn, Python
 - NLP: spaCy, Sentence-Transformers, cosine similarity
