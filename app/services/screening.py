@@ -22,7 +22,7 @@ class Screener:
         - Parse CVs (NLP or LLM)
         - Extract skills
         - Generate embeddings
-        - Compare with JD
+        - Compare with JD(Job Description)
         - Compute final scores
         """
         logger.info("Starting candidate screening...")
@@ -32,7 +32,7 @@ class Screener:
         jd_embedding = get_embedding(request.message)
 
         # --- Step 1: Data Collection  ---
-        cv_carpus=read_data(cv)
+        cv_carpus=read_data(request.cv)
 
         results = []
 
@@ -74,7 +74,7 @@ class Screener:
             llm_response=get_llm_response(results[:10],request.api_key,parsed_JD,True)
         return results, llm_response
 
-    def _extract_skills(self, text: str, parser: bool, api_key: str, model: str) -> List[str]:
+    def _extract_skills(self, text: str, parser: str, api_key: str, model: str) -> List[str]:
         if parser=="llm":
             return llm_extract(text, api_key=api_key, model=model)
         return list(nlp_extract(text))
