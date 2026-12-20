@@ -1,5 +1,5 @@
-FROM python:3.9.21-slim-bookworm
-
+#FROM python:3.9.21-slim-bookworm
+FROM python:3.11-slim-bookworm
 WORKDIR /app
 
 COPY requirements.txt .
