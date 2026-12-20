@@ -1,58 +1,67 @@
-import pytest
+import spacy
+
+from app.services.nlp import get_skills
 from app.services.nlp.extract_skills import parse_cv
 
-def test_extract_skills_basic():
-    cv_text = """
-    John Doe is a software engineer with experience in Python, SQL, and AWS.
-    He has worked on Machine Learning projects and is familiar with Docker and Java.
-    """
-    expected_skills = {"Python", "SQL", "Machine Learning", "Docker", "Java"}
-    extracted = parse_cv(cv_text)
 
-    # Check that all expected skills are found
-    search_in_data(extracted,expected_skills)
+def build_test_nlp():
+    nlp = spacy.blank("en")
+    ruler = nlp.add_pipe("entity_ruler")
+    ruler.add_patterns(
+        [
+            {"label": "PERSON", "pattern": [{"LOWER": "jane"}, {"LOWER": "doe"}]},
+            {"label": "SKILL", "pattern": [{"LOWER": "python"}]},
+            {"label": "SKILL", "pattern": [{"LOWER": "sql"}]},
+        ]
+    )
+    return nlp
 
-def test_extract_skills_case_insensitivity():
-    cv_text = "Expert in Python, SQL, and AWS cloud services."
-    extracted = parse_cv(cv_text)
-    skill =["Python", "SQL"]
-    search_in_data(extracted,skill)
 
-def test_extract_skills_empty_input():
-    cv_text = ""
-    extracted = parse_cv(cv_text)
-    search_in_data(extracted,[])
+def test_extracts_contact_skills_education_and_experience():
+    nlp = build_test_nlp()
+    resume = (
+        "Jane Doe\nEmail: jane@example.com\nPhone: +1 555 123 4567\n"
+        "B.S. Computer Science\nPython and SQL developer with 5 years experience"
+    )
 
-def test_extract_skills_no_match():
-    cv_text = "This CV contains no technical skills or keywords."
-    extracted = parse_cv(cv_text)
-    search_in_data(extracted,[])
-    
+    extracted = parse_cv(resume, nlp)
 
-def search_in_data(data, terms):
-    if not terms:
-        # If terms is None, empty list, or empty dict
-        assert not data['skills'], "Data should also be empty or None when terms are empty."
-        return
+    assert extracted.name == "Jane Doe"
+    assert extracted.email == "jane@example.com"
+    assert extracted.phone == "+1 555 123 4567"
+    assert extracted.skills == ["Python", "SQL"]
+    assert extracted.education == ["B.S. Computer Science"]
+    assert extracted.experience_years == 5
 
-    missing_terms = []
 
-    for term in terms:
-        found = False
+def test_empty_resume_returns_empty_values():
+    extracted = parse_cv("", build_test_nlp())
 
-        if isinstance(data, str):
-            found = term in data
+    assert extracted.name is None
+    assert extracted.email is None
+    assert extracted.phone is None
+    assert extracted.skills == []
+    assert extracted.education == []
+    assert extracted.experience_years == 0
 
-        elif isinstance(data, list):
-            found = any(term in str(item) for item in data)
 
-        elif isinstance(data, dict):
-            found = any(term in str(k) for k in data.keys()) or any(term in str(v) for v in data.values())
+def test_skill_patterns_resolve_from_module_directory(monkeypatch):
+    class FakeRuler:
+        def from_disk(self, path):
+            self.path = path
 
-        else:
-            raise TypeError(f"Unsupported data type: {type(data).__name__}")
+    class FakeNLP:
+        def __init__(self):
+            self.ruler = FakeRuler()
 
-        if not found:
-            missing_terms.append(term)
+        def add_pipe(self, name, after):
+            assert name == "entity_ruler"
+            assert after == "parser"
+            return self.ruler
 
-    assert not missing_terms, f"Missing terms: {', '.join(missing_terms)}"
+    fake_nlp = FakeNLP()
+    monkeypatch.setattr(get_skills.spacy, "load", lambda model: fake_nlp)
+
+    assert get_skills.load_nlp_model() is fake_nlp
+    assert fake_nlp.ruler.path.is_absolute()
+    assert fake_nlp.ruler.path.name == "jz_skill_patterns.jsonl"

@@ -1,10 +1,12 @@
-from app.services.nlp.get_skills import extract_education, get_skill, get_expireince
+from typing import Optional
 
-def parse_cv(resume):
-        return {
-            "skills": get_skill(resume),
-            "education":extract_education(resume),
-            "expirence":get_expireince(resume)
-        }
+from spacy.language import Language
+from spacy.tokens import Doc
 
-     
+from app.model.schemas import ParsedResume
+from app.services.nlp.get_skills import parse_resume
+
+
+def parse_cv(resume: str, nlp: Language, doc: Optional[Doc] = None) -> ParsedResume:
+    parsed_doc = doc if doc is not None else nlp(resume)
+    return parse_resume(resume, parsed_doc)

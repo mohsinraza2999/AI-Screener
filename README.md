@@ -1,123 +1,74 @@
-# 🧠 AI-Powered Candidate Matching System for HR
-*Smart, automated candidate screening using NLP, cosine similarity, and LLMs.*
+# AI Candidate Screener
 
----
+AI-powered resume screening that extracts candidate contact details, skills,
+education, and experience, then ranks uploaded resumes against a job description.
 
-## 📖 Overview
-This project helps Human Resources (HR) teams identify the **top 10 candidates** who best align with a given job description or role requirement. By leveraging **Natural Language Processing (NLP)**, **cosine similarity**, **skill matching**, and **Large Language Models (LLMs)**, the system intelligently analyzes and ranks candidate profiles based on relevance and compatibility.
+## Run with Docker Compose
 
-The tool streamlines the hiring process by automating the initial screening phase, reducing manual effort, improving accuracy, and accelerating decision-making. Recruiters can configure the system by providing their LLM API key, selecting the model type (e.g., GPT‑4, Gemini), specifying the folder containing CVs, and choosing the parsing method (NLP or LLM).
+From the repository root:
 
----
-
-## 📑 Table of Contents
-- [Features](#-features)
-- [Project Structure](#-project-structure)
-- [Installation](#-installation)
-- [Usage](#-usage)
-- [Tech Stack](#-tech-stack)
-- [Contributing](#-contributing)
-- [License](#-license)
-
----
-
-## 🔍 Features
-- **NLP Resume Parsing**: Extracts and understands job descriptions and candidate resumes.
-- **Cosine Similarity**: Measures semantic similarity between job requirements and candidate profiles.
-- **Skill Matching Engine**: Compares technical and soft skills for precise alignment.
-- **LLM Integration**: Enhances contextual understanding and ranking quality.
-- **Top Candidate Ranking**: Generates a ranked list of the 10 most suitable candidates.
-- **Configurable User Input**: Supports API key input, model selection, CV folder selection, and parsing method choice.
-
----
-
-## 📂 Project Structure
+```bash
+docker compose up --build
 ```
-AI_Screener/
-│ ├── app/
-│   ├── api/
-│   │   ├── main.py              # FastAPI entrypoint 
-│   │   ├── routes/ 
-│   │       ├── screening.py     # CV upload & parsing endpoints, JD input endpoints 
-│   │       └── health.py        # Health check
-│   ├── core/
-│   │   ├── config.py            # Settings (API keys, model selection)
-│   │   └── logger.py            # Centralized logging
-│   ├── services/ 
-│   │   ├── nlp/ 
-│   │   │   ├── extract_skills.py 
-│   │   │   ├── get_skills.py 
-│   │   │   ├── jz_skill_patterns.jsonl 
-│   │   │   └── embeddings.py 
-│   │   ├── llm/ 
-│   │   │   ├── extract_skills_llm.py 
-│   │   │   ├── llm_ranking.py 
-│   │   │   └── prompt_templates.py 
-│   │   ├── get_data.py		 # Read .pdf and .docx CVs from the selected folders 
-│   │   └── screening.py         # Orchestrates CV ↔ JD matching 
-│   ├── models/ 
-│   │   └── schemas.py           # Pydantic models 
-│   └── init.py 
-├── frontend/ 
-│   ├── index.html 
-│   ├── styles.css 
-│   └── app.js 
-├── tests/ 
-│   ├── test_api.py 
-│   ├── test_nlp_extract_skills.py 
-│   └── test_extract_skills_llm.py 
-├── requirements.txt 
-├── Dockerfile 
-├── docker-compose.yml 
-└── README.md
+
+Open the UI at `http://localhost:8080`. The FastAPI backend and API docs are
+available at `http://localhost:8000` and `http://localhost:8000/docs`.
+
+Stop the services with `Ctrl+C`, or run `docker compose down` in another shell.
+
+## Run locally
+
+Use Python 3.9.21 and install the pinned packages:
+
+```bash
+python -m pip install -r requirements.txt
+python -m uvicorn app.api.main:app --reload
 ```
-## ⚙️ Installation
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/mohsinraza2999/AI-Screener.git
-   cd AI-Screener
-   ```
-2. **Create a virtual environment & install dependencies**
-  ```Bash
-python -m venv venv
-source venv/bin/activate   # On Windows: venv\Scripts\activate
-pip install -r requirements.txt
-  ```
-3. **🚀 Usage**
-  Run the FastAPI server
-    ```Bash
-    uvicorn app.api.main:app --reload
-    ```
-  **Example Workflow**
-- Provide your LLM API key and select the model (e.g., GPT‑4, Gemini).
-- Upload candidate CVs (.pdf or .docx) to the designated folder.
-- Submit a job description via the API or frontend.
-- Receive a ranked list of the top 10 candidates.
+Open `http://localhost:8000`. The spaCy model is installed from the pinned wheel
+in `requirements.txt`. The sentence-transformer model is loaded once during
+application startup and may be downloaded from Hugging Face the first time it
+is used.
 
-4. **Run the full app with Docker Compose**
-   ```bash
-   docker compose up --build
-   ```
-   Open the frontend at `http://localhost:8080`. The backend API is also available at `http://localhost:8000`.
-3# 🛠 Tech Stack
-- Backend: FastAPI, Uvicorn, Python
-- NLP: spaCy, Sentence-Transformers, cosine similarity
-- LLM Integration: LangChain, LangChain-OpenAI
-- Frontend: HTML, CSS, JavaScript
-- Infrastructure: Docker, Docker Compose, CI/CD pipeline
-- Testing: Pytest
-- Other: Logging middleware, embeddings, config managemen
+## Screening
 
-## 🤝 Contributing
-Contributions are welcome!
-- Fork the repository
-- Create a new branch (git checkout -b feature/your-feature)
-- Commit your changes (git commit -m "Add new feature")
-- Push to your branch (git push origin feature/your-feature)
-- Open a Pull Request
+Upload between 1 and 10 PDF or DOCX resumes (up to 10 MiB and 50,000 extracted
+characters each) and enter a job description of at most 20,000 characters.
+Local NLP parsing does not require an API key. OpenAI parsing is limited to
+20,000 characters per document. OpenAI parsing or an additional LLM ranking
+summary requires an API key; supported models are `gpt-4o-mini` and `gpt-4o`.
 
-## 📜 License
-This project is licensed under the MIT License.
-See the LICENSE file for details
-This `README.md` is **ready to publish** — it’s professional, self-contained, and developer-friendly.
+`POST /screen-candidate` accepts multipart form fields `message`, `parser`,
+`llm`, and optional `api_key`, plus one or more `cv` files. Successful requests
+return a consistent response:
+
+```json
+{
+  "results": [
+    {
+      "candidate_id": "resume.pdf",
+      "name": "Jane Doe",
+      "email": "jane@example.com",
+      "phone": "+1 555 123 4567",
+      "skills": ["Python"],
+      "education": ["B.S. Computer Science"],
+      "experience_years": 5,
+      "skill_score": 1.0,
+      "semantic_score": 0.82,
+      "experience_score": 1.0,
+      "final_score": 0.928
+    }
+  ],
+  "summary": "Screening complete."
+}
+```
+
+Invalid uploads and form values return a client error with a `detail` message.
+LLM provider failures return a gateway error rather than silently falling back
+to empty parsed data.
+
+## Tests
+
+```bash
+python -m pytest -q
+```

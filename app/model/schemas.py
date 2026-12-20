@@ -1,46 +1,30 @@
-from pydantic import BaseModel
+from enum import Enum
 from typing import List, Optional
-from fastapi import Form, File,UploadFile
 
-class CVRequest(BaseModel):
-    text: str
-
-class JobRequest(BaseModel):
-    text: str
-
-class SkillResponse(BaseModel):
-    skills: List[str]
-
-class LLMRequest(BaseModel):
-    text: str
-    api_key: str
-    model: str
-
-# ---------- Request Models ----------
-
-class CVInput(BaseModel):
-    id: str
-    text: str
-    experience_years: Optional[int] = 0
+from pydantic import BaseModel, Field
 
 
-class ScreeningRequest(BaseModel):
-    api_key: str 
-    llm: str 
-    parser: str 
-    message: str 
-    cv: List[UploadFile] 
-    
-    
-    
-     
+class ParserType(str, Enum):
+    NLP = "nlp"
+    LLM = "llm"
 
 
-# ---------- Response Models ----------
+class LLMModel(str, Enum):
+    GPT_4O_MINI = "gpt-4o-mini"
+    GPT_4O = "gpt-4o"
 
-class CandidateResult(BaseModel):
+
+class ParsedResume(BaseModel):
+    name: Optional[str] = None
+    email: Optional[str] = None
+    phone: Optional[str] = None
+    skills: List[str] = Field(default_factory=list)
+    education: List[str] = Field(default_factory=list)
+    experience_years: float = Field(default=0.0, ge=0)
+
+
+class CandidateResult(ParsedResume):
     candidate_id: str
-    skills: List[str]
     skill_score: float
     semantic_score: float
     experience_score: float
@@ -49,3 +33,4 @@ class CandidateResult(BaseModel):
 
 class ScreeningResponse(BaseModel):
     results: List[CandidateResult]
+    summary: str
