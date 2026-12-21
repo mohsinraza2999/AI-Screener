@@ -18,7 +18,7 @@ Stop the services with `Ctrl+C`, or run `docker compose down` in another shell.
 
 ## Run locally
 
-Use Python 3.9.21 and install the pinned packages:
+Use Python 3.9 or 3.11 and install the pinned packages:
 
 ```bash
 python -m pip install -r requirements.txt
